@@ -216,6 +216,7 @@ jobs:
         run: python3 orchestrator.py
         env:
           PUSH_SERVER_URL: ${{ secrets.PUSH_SERVER_URL }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Register push credentials with push server
         if: fromJson(needs.prepare.outputs.app_config).enable_push == true
@@ -226,10 +227,8 @@ jobs:
           # server deployments.
           PUSH_SERVER_URL: ${{ secrets.PUSH_SERVER_URL }}
           PUSH_SERVER_ADMIN_KEY: ${{ secrets.PUSH_SERVER_ADMIN_KEY }}
-          # Read from the already-resolved app_config output so this
-          # works correctly whether the build was triggered via
-          # workflow_dispatch or repository_dispatch.
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ fromJson(needs.prepare.outputs.app_config).firebase_service_account_json }}
+          # Read from app_config or fall back to repo secret
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ fromJson(needs.prepare.outputs.app_config).firebase_service_account_json || secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
           set -e
           if [ -z "$PUSH_SERVER_URL" ]; then

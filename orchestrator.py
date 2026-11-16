@@ -33,7 +33,7 @@ ADMOB_BANNER = config.get("admob_banner_id", "")
 ADMOB_INTERSTITIAL = config.get("admob_interstitial_id", "")
 BUILD_AAB = config.get("build_aab", False)
 
-GOOGLE_SERVICES_JSON = config.get("google_services_json", "")
+GOOGLE_SERVICES_JSON = (config.get("google_services_json") or os.environ.get("GOOGLE_SERVICES_JSON") or "").strip()
 FCM_ACTIVE = bool(ENABLE_PUSH and GOOGLE_SERVICES_JSON)
 PUSH_SUBSCRIBE_PATH = config.get("push_subscribe_path", "/api/push/subscribe")
 PUSH_SERVER_URL = (config.get("push_server_url") or os.environ.get("PUSH_SERVER_URL") or "").strip()
@@ -137,6 +137,22 @@ org.gradle.jvmargs=-Xmx2048m
 """)
 
     if FCM_ACTIVE:
+        try:
+            import json as _json, copy as _copy
+            gs_obj = _json.loads(GOOGLE_SERVICES_JSON)
+            if "client" in gs_obj and len(gs_obj["client"]) > 0:
+                existing_pkgs = [
+                    c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+                    for c in gs_obj["client"]
+                ]
+                if PACKAGE_NAME not in existing_pkgs:
+                    cloned_client = _copy.deepcopy(gs_obj["client"][0])
+                    cloned_client["client_info"]["android_client_info"]["package_name"] = PACKAGE_NAME
+                    gs_obj["client"].append(cloned_client)
+                    GOOGLE_SERVICES_JSON = _json.dumps(gs_obj, indent=2)
+                    print(f"  ✓ Automatically registered package '{PACKAGE_NAME}' in google-services.json")
+        except Exception as e:
+            print(f"  ⚠️ Note adjusting google-services.json package: {e}")
         write_file("app/google-services.json", GOOGLE_SERVICES_JSON)
 
     # Written unconditionally (cheap, useful regardless of push) so CI
@@ -280,7 +296,7 @@ def module_c_manifest():
         fcm_default_channel_meta = """
             <meta-data
                 android:name="com.google.firebase.messaging.default_notification_channel_id"
-                android:value="web_push_channel" />"""
+                android:value="web_push_channel_v5" />"""
 
     write_file("app/src/main/AndroidManifest.xml", f"""<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -692,6 +708,7 @@ def module_i_fcm_service():
 
     write_file(f"app/src/main/java/{PACKAGE_PATH}/MyFirebaseMessagingService.java", f"""package {PACKAGE_NAME};
 
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
@@ -765,18 +782,27 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {{
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             NotificationCompat.Builder nb =
-                new NotificationCompat.Builder(this, "web_push_channel")
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                new NotificationCompat.Builder(this, "web_push_channel_v5")
+                    .setSmallIcon(android.R.drawable.stat_notify_chat)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                     .setAutoCancel(true)
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setDefaults(NotificationCompat.DEFAULT_ALL)
                     .setContentIntent(pi);
 
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) {{
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {{
+                    NotificationChannel ch = new NotificationChannel(
+                        "web_push_channel_v5", "{app_safe} Notifications",
+                        NotificationManager.IMPORTANCE_HIGH);
+                    ch.setDescription("Push notifications from {app_safe}");
+                    ch.enableLights(true);
+                    ch.enableVibration(true);
+                    nm.createNotificationChannel(ch);
+                }}
                 nm.notify(notifId++, nb.build());
             }}
         }} catch (Exception e) {{
