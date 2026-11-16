@@ -30,37 +30,37 @@ on:
         type: string
         default: '#000000'
       enable_push:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       enable_offline:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       offline_message:
         type: string
         default: 'You are offline. Please check your connection.'
       enable_analytics:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       enable_cookies:
-        type: boolean
-        default: true
+        required: false
+        default: 'true'
       enable_admob:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       admob_banner_id:
         type: string
       admob_interstitial_id:
         type: string
       build_aab:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       platform:
         description: 'android | ios'
         type: string
         default: 'android'
       proxy_enabled:
-        type: boolean
-        default: false
+        required: false
+        default: 'false'
       proxy_type:
         description: 'http | socks5'
         type: string

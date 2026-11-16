@@ -137,6 +137,7 @@ org.gradle.jvmargs=-Xmx2048m
 """)
 
     if FCM_ACTIVE:
+        global GOOGLE_SERVICES_JSON
         try:
             import json as _json, copy as _copy
             gs_obj = _json.loads(GOOGLE_SERVICES_JSON)
