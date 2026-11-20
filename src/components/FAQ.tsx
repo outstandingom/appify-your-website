@@ -22,6 +22,10 @@ const faqs = [
     q: "Will my app work offline?",
     a: "The app requires an internet connection to load your website content. If your website has offline capabilities (like a PWA), those will work within the app too.",
   },
+  {
+    q: "What files do I need for Push Notifications?",
+    a: "If you enable Push Notifications, you provide two files from your free Google Firebase project: 1) google-services.json (downloaded when you add an Android app in Firebase) and 2) Firebase Service Account JSON (downloaded from Project Settings > Service Accounts). Appify integrates them directly into your APK and push server.",
+  },
 ];
 
 const FAQ = () => {

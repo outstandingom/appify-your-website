@@ -134,6 +134,8 @@ const ConverterForm = () => {
         splash_color: config.splashColor || "#10B981",
         status_bar_color: config.statusBarColor || "#000000",
         enable_push: config.enablePush || false,
+        google_services_json: config.googleServicesJson?.trim() || null,
+        firebase_service_account_json: config.firebaseServiceAccountJson?.trim() || null,
         enable_offline: config.enableOffline || false,
         offline_message: config.offlineMessage || "You are offline.",
         enable_analytics: config.enableAnalytics || false,

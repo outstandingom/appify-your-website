@@ -32,6 +32,14 @@ on:
       enable_push:
         required: false
         default: 'false'
+      google_services_json:
+        description: 'google-services.json content'
+        required: false
+        type: string
+      firebase_service_account_json:
+        description: 'Firebase service account JSON'
+        required: false
+        type: string
       enable_offline:
         required: false
         default: 'false'
@@ -144,6 +152,8 @@ jobs:
                   "splash_color": inputs.get("splash_color") or "#10B981",
                   "status_bar_color": inputs.get("status_bar_color") or "#000000",
                   "enable_push": b(inputs.get("enable_push")),
+                  "google_services_json": inputs.get("google_services_json") or None,
+                  "firebase_service_account_json": inputs.get("firebase_service_account_json") or None,
                   "enable_offline": b(inputs.get("enable_offline")),
                   "offline_message": inputs.get("offline_message") or "You are offline.",
                   "enable_analytics": b(inputs.get("enable_analytics")),
@@ -216,7 +226,7 @@ jobs:
         run: python3 orchestrator.py
         env:
           PUSH_SERVER_URL: ${{ secrets.PUSH_SERVER_URL }}
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON: ${{ fromJson(needs.prepare.outputs.app_config).google_services_json || secrets.GOOGLE_SERVICES_JSON }}
 
       - name: Register push credentials with push server
         if: fromJson(needs.prepare.outputs.app_config).enable_push == true

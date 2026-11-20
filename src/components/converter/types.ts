@@ -19,6 +19,10 @@ export interface BuildConfig {
 
   // Premium
   enablePush: boolean;
+  googleServicesJson?: string;
+  googleServicesFileName?: string;
+  firebaseServiceAccountJson?: string;
+  firebaseServiceAccountFileName?: string;
   enableOffline: boolean;
   offlineMessage: string;
   enableAnalytics: boolean;
@@ -54,6 +58,10 @@ export const DEFAULT_CONFIG: BuildConfig = {
   splashColor: "#10B981",
   statusBarColor: "#000000",
   enablePush: false,
+  googleServicesJson: "",
+  googleServicesFileName: "",
+  firebaseServiceAccountJson: "",
+  firebaseServiceAccountFileName: "",
   enableOffline: false,
   offlineMessage: "You are offline. Please check your connection.",
   enableAnalytics: false,

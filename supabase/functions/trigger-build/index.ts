@@ -53,6 +53,8 @@ Deno.serve(async (req: Request) => {
       splash_color = "#10B981",
       status_bar_color = "#000000",
       enable_push = false,
+      google_services_json,
+      firebase_service_account_json,
       enable_offline = false,
       offline_message = "You are offline. Please check your connection.",
       enable_analytics = false,
@@ -206,6 +208,25 @@ Deno.serve(async (req: Request) => {
       safeIconUrl = ""; // guarantee under GitHub limits
     }
 
+    // Minify JSON files if provided to save payload space
+    let minifiedGoogleServices = "";
+    if (google_services_json) {
+      try {
+        minifiedGoogleServices = JSON.stringify(JSON.parse(google_services_json));
+      } catch {
+        minifiedGoogleServices = google_services_json.trim();
+      }
+    }
+
+    let minifiedServiceAccount = "";
+    if (firebase_service_account_json) {
+      try {
+        minifiedServiceAccount = JSON.stringify(JSON.parse(firebase_service_account_json));
+      } catch {
+        minifiedServiceAccount = firebase_service_account_json.trim();
+      }
+    }
+
     // Workflow filename (as it appears in .github/workflows/)
     const workflowId = "build.yml";
     const githubApi = `https://api.github.com/repos/${githubRepo}/actions/workflows/${workflowId}/dispatches`;
@@ -222,6 +243,8 @@ Deno.serve(async (req: Request) => {
       splash_color: splash_color || "#10B981",
       status_bar_color: status_bar_color || "#000000",
       enable_push: String(Boolean(enable_push)),
+      google_services_json: minifiedGoogleServices,
+      firebase_service_account_json: minifiedServiceAccount,
       enable_offline: String(Boolean(enable_offline)),
       offline_message: offline_message || "You are offline.",
       enable_analytics: String(Boolean(enable_analytics)),
