@@ -1,14 +1,13 @@
-import { useRef } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
   Bell, WifiOff, Palette, BarChart3, Cookie,
-  DollarSign, FileArchive, Smartphone, Apple,
-  CheckCircle2, FileCode, Upload, X, ShieldCheck, ExternalLink
+  DollarSign, Smartphone, Apple,
+  ExternalLink, PackageCheck
 } from "lucide-react";
-import type { BuildConfig, Tier } from "./types";
+import type { BuildConfig } from "./types";
 import { getTier, getCreditCost } from "./types";
 import ProxySettings from "./ProxySettings";
 
@@ -27,58 +26,6 @@ const tierBadge = (tier: "premium" | "pro") => (
 const FeatureToggles = ({ config, onChange }: Props) => {
   const currentTier = getTier(config);
   const cost = getCreditCost(currentTier);
-
-  const googleServicesRef = useRef<HTMLInputElement>(null);
-  const serviceAccountRef = useRef<HTMLInputElement>(null);
-
-  const handleGoogleServicesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target?.result as string;
-        const parsed = JSON.parse(text);
-        let detectedPkg = "";
-        if (parsed.client && parsed.client[0]?.client_info?.android_client_info?.package_name) {
-          detectedPkg = parsed.client[0].client_info.android_client_info.package_name;
-        }
-        onChange({
-          googleServicesJson: text,
-          googleServicesFileName: file.name,
-          ...(detectedPkg && (!config.packageName || config.packageName.startsWith("com.app."))
-            ? { packageName: detectedPkg }
-            : {}),
-        });
-      } catch {
-        alert("Invalid google-services.json file. Please ensure it is a valid JSON file from Firebase.");
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleServiceAccountUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target?.result as string;
-        const parsed = JSON.parse(text);
-        if (!parsed.project_id && !parsed.private_key && !parsed.client_email) {
-          alert("The file does not appear to be a valid Firebase Service Account key (missing project_id or private_key).");
-          return;
-        }
-        onChange({
-          firebaseServiceAccountJson: text,
-          firebaseServiceAccountFileName: file.name,
-        });
-      } catch {
-        alert("Invalid JSON file. Please ensure it is a valid JSON file from Firebase Console.");
-      }
-    };
-    reader.readAsText(file);
-  };
 
   return (
     <div className="space-y-4">
@@ -174,130 +121,8 @@ const FeatureToggles = ({ config, onChange }: Props) => {
 
       {/* Premium features */}
       <div className="space-y-3">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Premium Features</p>
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">In-App Browser Features</p>
         <div className="space-y-2">
-          <ToggleRow
-            icon={<Bell className="w-4 h-4" />}
-            label="Push Notifications"
-            badge={tierBadge("premium")}
-            checked={config.enablePush}
-            onToggle={(v) => onChange({ enablePush: v })}
-          />
-          {config.enablePush && (
-            <div className="ml-8 my-3 space-y-3 p-3.5 rounded-xl bg-surface-sunken/80 border border-border/60">
-              <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                <div className="flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-primary" />
-                  <span>Custom Firebase Push Setup</span>
-                </div>
-                <a
-                  href="https://www.growhaz.in/blog/how-to-setup-firebase-push-notifications-growhaz"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[11px] text-primary hover:underline flex items-center gap-1 font-medium"
-                >
-                  <span>Step-by-Step Guide</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Every app gets dedicated, private push notifications. Upload your own Firebase credentials below. 
-                <strong className="text-foreground font-semibold"> Important:</strong> Your Package Name must match the Android package name entered in your Firebase Console.
-              </p>
-
-              {/* 1. Client google-services.json */}
-              <div className="space-y-1.5 pt-1 border-t border-border/40">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                    <FileCode className="w-3.5 h-3.5 text-primary" />
-                    1. Google Services JSON
-                    <span className="text-[10px] text-muted-foreground font-normal">(Android App Client)</span>
-                  </Label>
-                </div>
-
-                <input
-                  ref={googleServicesRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  onChange={handleGoogleServicesUpload}
-                />
-
-                {config.googleServicesJson ? (
-                  <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-                      <span className="font-medium text-foreground truncate">
-                        {config.googleServicesFileName || "google-services.json"}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onChange({ googleServicesJson: "", googleServicesFileName: "" })}
-                      className="text-muted-foreground hover:text-destructive p-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => googleServicesRef.current?.click()}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 border border-dashed border-border/80 hover:border-primary/50 hover:bg-primary/5 rounded-lg text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    Upload google-services.json
-                  </button>
-                )}
-              </div>
-
-              {/* 2. Firebase Service Account JSON */}
-              <div className="space-y-1.5 pt-1 border-t border-border/40">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                    <FileCode className="w-3.5 h-3.5 text-amber-500" />
-                    2. Firebase Service Account Key
-                    <span className="text-[10px] text-muted-foreground font-normal">(Push Server Admin)</span>
-                  </Label>
-                </div>
-
-                <input
-                  ref={serviceAccountRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  onChange={handleServiceAccountUpload}
-                />
-
-                {config.firebaseServiceAccountJson ? (
-                  <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0" />
-                      <span className="font-medium text-foreground truncate">
-                        {config.firebaseServiceAccountFileName || "serviceAccountKey.json"}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onChange({ firebaseServiceAccountJson: "", firebaseServiceAccountFileName: "" })}
-                      className="text-muted-foreground hover:text-destructive p-1"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => serviceAccountRef.current?.click()}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 border border-dashed border-border/80 hover:border-amber-500/50 hover:bg-amber-500/5 rounded-lg text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    Upload Firebase Service Account JSON
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
           <ToggleRow
             icon={<WifiOff className="w-4 h-4" />}
             label="Offline Fallback"
@@ -356,16 +181,62 @@ const FeatureToggles = ({ config, onChange }: Props) => {
               />
             </div>
           )}
-          {config.platform === "android" && (
-            <ToggleRow
-              icon={<FileArchive className="w-4 h-4" />}
-              label="Play Store Bundle (AAB)"
-              badge={tierBadge("pro")}
-              checked={config.buildAab}
-              onToggle={(v) => onChange({ buildAab: v })}
-            />
-          )}
           <ProxySettings config={config} onChange={onChange} />
+        </div>
+      </div>
+
+      {/* Managed Add-On Services (Contact Us) */}
+      <div className="space-y-2.5 pt-2 border-t border-border/40">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          Managed Add-On Services (Contact Us)
+        </p>
+
+        <div className="p-3 rounded-xl bg-surface-sunken/80 border border-border/60 flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-sm font-medium">
+              <Bell className="w-4 h-4 text-primary shrink-0" />
+              <span>Push Notifications Setup</span>
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-primary/40 text-primary">
+                ₹4,999
+              </Badge>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Requires Firebase setup &amp; a custom bridge between your app and your website/backend server so your app receives push notifications.
+            </p>
+          </div>
+          <a
+            href="https://growhaz.com/contact?service=push-notifications"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity"
+          >
+            Contact Us
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+
+        <div className="p-3 rounded-xl bg-surface-sunken/80 border border-border/60 flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-sm font-medium">
+              <PackageCheck className="w-4 h-4 text-amber-500 shrink-0" />
+              <span>Google Play Store Release</span>
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500/40 text-amber-600">
+                ₹9,999
+              </Badge>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Includes Play Store-ready signed AAB, store compliance setup, and publishing support.
+            </p>
+          </div>
+          <a
+            href="https://growhaz.com/contact?service=play-store"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-xs font-medium transition-colors"
+          >
+            Contact Us
+            <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
       </div>
     </div>

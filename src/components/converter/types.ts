@@ -19,10 +19,6 @@ export interface BuildConfig {
 
   // Premium
   enablePush: boolean;
-  googleServicesJson?: string;
-  googleServicesFileName?: string;
-  firebaseServiceAccountJson?: string;
-  firebaseServiceAccountFileName?: string;
   enableOffline: boolean;
   offlineMessage: string;
   enableAnalytics: boolean;
@@ -58,10 +54,6 @@ export const DEFAULT_CONFIG: BuildConfig = {
   splashColor: "#10B981",
   statusBarColor: "#000000",
   enablePush: false,
-  googleServicesJson: "",
-  googleServicesFileName: "",
-  firebaseServiceAccountJson: "",
-  firebaseServiceAccountFileName: "",
   enableOffline: false,
   offlineMessage: "You are offline. Please check your connection.",
   enableAnalytics: false,
@@ -79,10 +71,9 @@ export const DEFAULT_CONFIG: BuildConfig = {
 };
 
 export function getTier(config: BuildConfig): Tier {
-  if (config.enableAdmob || config.buildAab || config.proxyEnabled) return "pro";
+  if (config.enableAdmob || config.proxyEnabled) return "pro";
   if (
     config.platform === "ios" ||
-    config.enablePush ||
     config.enableOffline ||
     config.enableAnalytics ||
     config.statusBarColor !== "#000000"

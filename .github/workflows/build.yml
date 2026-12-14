@@ -32,14 +32,6 @@ on:
       enable_push:
         required: false
         default: 'false'
-      google_services_json:
-        description: 'google-services.json content'
-        required: false
-        type: string
-      firebase_service_account_json:
-        description: 'Firebase service account JSON'
-        required: false
-        type: string
       enable_offline:
         required: false
         default: 'false'
@@ -151,9 +143,9 @@ jobs:
                   "icon_url": inputs.get("icon_url") or None,
                   "splash_color": inputs.get("splash_color") or "#10B981",
                   "status_bar_color": inputs.get("status_bar_color") or "#000000",
-                  "enable_push": b(inputs.get("enable_push")),
-                  "google_services_json": inputs.get("google_services_json") or None,
-                  "firebase_service_account_json": inputs.get("firebase_service_account_json") or None,
+                  "enable_push": False,
+                  "google_services_json": None,
+                  "firebase_service_account_json": None,
                   "enable_offline": b(inputs.get("enable_offline")),
                   "offline_message": inputs.get("offline_message") or "You are offline.",
                   "enable_analytics": b(inputs.get("enable_analytics")),
@@ -161,7 +153,7 @@ jobs:
                   "enable_admob": b(inputs.get("enable_admob")),
                   "admob_banner_id": inputs.get("admob_banner_id") or None,
                   "admob_interstitial_id": inputs.get("admob_interstitial_id") or None,
-                  "build_aab": b(inputs.get("build_aab")),
+                  "build_aab": False,
                   "platform": (inputs.get("platform") or "android").lower(),
                   "tier": inputs.get("tier") or "free",
                   "proxy_enabled": b(inputs.get("proxy_enabled")),
@@ -226,56 +218,7 @@ jobs:
         run: python3 orchestrator.py
         env:
           PUSH_SERVER_URL: ${{ secrets.PUSH_SERVER_URL }}
-          GOOGLE_SERVICES_JSON: ${{ fromJson(needs.prepare.outputs.app_config).google_services_json || secrets.GOOGLE_SERVICES_JSON }}
-
-      - name: Register push credentials with push server
-        if: fromJson(needs.prepare.outputs.app_config).enable_push == true
-        env:
-          # Set these two as repo secrets ONCE — they're the same for
-          # every build, since one push server serves every converted
-          # app. Per-app isolation comes from appId, not from separate
-          # server deployments.
-          PUSH_SERVER_URL: ${{ secrets.PUSH_SERVER_URL }}
-          PUSH_SERVER_ADMIN_KEY: ${{ secrets.PUSH_SERVER_ADMIN_KEY }}
-          # Read from app_config or fall back to repo secret
-          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ fromJson(needs.prepare.outputs.app_config).firebase_service_account_json || secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-        run: |
-          set -e
-          if [ -z "$PUSH_SERVER_URL" ]; then
-            echo "⚠️ PUSH_SERVER_URL secret not set — skipping push registration."
-            echo "   The APK will build fine, but push notifications won't be deliverable"
-            echo "   until this is configured and the app is registered."
-            exit 0
-          fi
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ] || [ "$FIREBASE_SERVICE_ACCOUNT_JSON" = "null" ]; then
-            echo "⚠️ No firebase_service_account_json provided for this build — skipping."
-            exit 0
-          fi
-
-          APP_ID=$(cat .package_name)
-          echo "Registering push credential for appId: $APP_ID"
-
-          PAYLOAD=$(python3 - <<PY
-          import json, os
-          sa = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
-          app_id = open(".package_name").read().strip()
-          print(json.dumps({"appId": app_id, "serviceAccountJson": sa}))
-          PY
-          )
-
-          HTTP_CODE=$(curl -s -o /tmp/register_response.txt -w "%{http_code}" \
-            -X POST "$PUSH_SERVER_URL/api/admin/register-app" \
-            -H "Content-Type: application/json" \
-            -H "x-admin-key: $PUSH_SERVER_ADMIN_KEY" \
-            -d "$PAYLOAD")
-
-          echo "Register HTTP status: $HTTP_CODE"
-          cat /tmp/register_response.txt
-          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-            echo "✅ Push credential registered for $APP_ID"
-          else
-            echo "❌ Failed to register push credential (build will continue anyway)"
-          fi
+          GOOGLE_SERVICES_JSON: ""
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
@@ -402,7 +345,7 @@ jobs:
             echo "⚠️ No CALLBACK_URL set, skipping callback"
           fi
         env:
-          ANON_KEY: ${{ fromJson(needs.prepare.outputs.app_config).supabase_anon_key }}
+          ANON_KEY: ${{ fromJson(needs.prepare.outputs.app_config).supabase_anon_key || secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
   ios:
     needs: prepare
@@ -515,4 +458,4 @@ jobs:
             echo "⚠️ No CALLBACK_URL set, skipping callback"
           fi
         env:
-          ANON_KEY: ${{ fromJson(needs.prepare.outputs.app_config).supabase_anon_key }}
+          ANON_KEY: ${{ fromJson(needs.prepare.outputs.app_config).supabase_anon_key || secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}

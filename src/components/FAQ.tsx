@@ -23,8 +23,8 @@ const faqs = [
     a: "The app requires an internet connection to load your website content. If your website has offline capabilities (like a PWA), those will work within the app too.",
   },
   {
-    q: "What files do I need for Push Notifications?",
-    a: "If you enable Push Notifications, you provide two files from your free Google Firebase project: 1) google-services.json (downloaded when you add an Android app in Firebase) and 2) Firebase Service Account JSON (downloaded from Project Settings > Service Accounts). Appify integrates them directly into your APK and push server.",
+    q: "What about Push Notifications and Play Store Publishing?",
+    a: "Instant self-serve builds generate an Android APK with your custom logo and in-app browser. Because push notifications require Firebase setup plus a dedicated bridge between the mobile app and your backend server, Push Notifications setup is a managed service (₹4,999), and full Play Store AAB signing & publishing support is ₹9,999 — contact us to get started.",
   },
 ];
 

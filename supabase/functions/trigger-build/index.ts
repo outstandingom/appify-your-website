@@ -15,8 +15,6 @@ interface BuildRequest {
   splash_color?: string;
   status_bar_color?: string;
   enable_push?: boolean;
-  google_services_json?: string;
-  firebase_service_account_json?: string;
   enable_offline?: boolean;
   offline_message?: string;
   enable_analytics?: boolean;
@@ -52,9 +50,6 @@ Deno.serve(async (req: Request) => {
       icon_url,
       splash_color = "#10B981",
       status_bar_color = "#000000",
-      enable_push = false,
-      google_services_json,
-      firebase_service_account_json,
       enable_offline = false,
       offline_message = "You are offline. Please check your connection.",
       enable_analytics = false,
@@ -208,32 +203,13 @@ Deno.serve(async (req: Request) => {
       safeIconUrl = ""; // guarantee under GitHub limits
     }
 
-    // Minify JSON files if provided to save payload space
-    let minifiedGoogleServices = "";
-    if (google_services_json) {
-      try {
-        minifiedGoogleServices = JSON.stringify(JSON.parse(google_services_json));
-      } catch {
-        minifiedGoogleServices = google_services_json.trim();
-      }
-    }
-
-    let minifiedServiceAccount = "";
-    if (firebase_service_account_json) {
-      try {
-        minifiedServiceAccount = JSON.stringify(JSON.parse(firebase_service_account_json));
-      } catch {
-        minifiedServiceAccount = firebase_service_account_json.trim();
-      }
-    }
-
     // Workflow filename (as it appears in .github/workflows/)
     const workflowId = "build.yml";
     const githubApi = `https://api.github.com/repos/${githubRepo}/actions/workflows/${workflowId}/dispatches`;
 
     console.log("📡 Triggering workflow:", githubApi);
 
-    // Map inputs exactly to the workflow's workflow_dispatch inputs
+    // Map inputs exactly to the workflow's 24 workflow_dispatch inputs
     // All values must be strings for GitHub API
     const inputs: Record<string, string> = {
       website_url: website_url,
@@ -242,9 +218,7 @@ Deno.serve(async (req: Request) => {
       icon_url: safeIconUrl,
       splash_color: splash_color || "#10B981",
       status_bar_color: status_bar_color || "#000000",
-      enable_push: String(Boolean(enable_push)),
-      google_services_json: minifiedGoogleServices,
-      firebase_service_account_json: minifiedServiceAccount,
+      enable_push: "false",
       enable_offline: String(Boolean(enable_offline)),
       offline_message: offline_message || "You are offline.",
       enable_analytics: String(Boolean(enable_analytics)),
@@ -252,7 +226,7 @@ Deno.serve(async (req: Request) => {
       enable_admob: String(Boolean(enable_admob)),
       admob_banner_id: admob_banner_id || "",
       admob_interstitial_id: admob_interstitial_id || "",
-      build_aab: String(Boolean(build_aab)),
+      build_aab: "false",
       platform: (platform || "android").toLowerCase(),
       proxy_enabled: String(Boolean(proxy_enabled)),
       proxy_type: proxy_type || "http",
